@@ -23,6 +23,8 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--fps", type=positive, default=2.0, help="frames sampled per second (default 2)")
     p.add_argument("--batch-size", type=int, default=8)
+    p.add_argument("--model", choices=["siglip2", "siglip"], default="siglip2",
+                   help="siglip2 is stronger; siglip is the Stage 1 model")
     p.add_argument("--crops", action="store_true",
                    help="also embed the four quarters of each frame (experimental, about 3x slower)")
 
@@ -40,7 +42,7 @@ def main():
     args = parser.parse_args()
     if args.command == "index":
         from vsearch.index import build
-        build(args.videos, args.out, args.fps, max(1, args.batch_size), args.crops)
+        build(args.videos, args.out, args.fps, max(1, args.batch_size), args.crops, args.model)
     elif args.command == "search":
         from vsearch.index import search
         search(args.index, args.queries, args.out)

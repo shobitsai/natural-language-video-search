@@ -1,4 +1,73 @@
+# Stage 2 notes: small objects and interactions
+
+**Result:** switching from SigLIP to SigLIP 2 raised the supplied queries from 8/13 to 10/13, with no
+change on Q01 to Q05 and no extra indexing time. Searching needs about twice the memory.
+
+Top three frames per query, before and after: [results/stage2_comparison.jpg](results/stage2_comparison.jpg).
+Answers: [before](results/stage2_before.json), [after](results/stage2_after.json).
+
+## The miss studied: Q06, the camouflage backpack
+
+The frozen Stage 1 version returned a bus. The explanation and prediction were
+[written down first](results/stage2_prediction.md): the backpack is too small once a 1920x1080 frame is
+shrunk to 224x224, so quarter-frame crops should fix Q06 but not Q10 or Q13.
+
+The prediction held: with crops, Q06 moved to V1 and Q10 and Q13 stayed wrong. However, SigLIP 2 also fixes
+Q06 **without** crops at the same 224x224 size. So lost pixels were not the whole story: enough detail
+survives for a stronger model to use. Its score is still only about 0.00, so this is a weak match.
+
+## Four versions compared
+
+All searched four videos. Correct at rank 1:
+
+| Version | Supplied, Q01 to Q05 | Supplied, Q06 to Q13 | Own tuning queries | Own held-out queries | Total |
+|---|---|---|---|---|---|
+| SigLIP (Stage 1) | 5/5 | 3/8 | 4/10 | 3/10 | 15/33 |
+| SigLIP with crops | 5/5 | 4/8 | 5/10 | 3/10 | 17/33 |
+| **SigLIP 2 (chosen)** | **5/5** | **5/8** | **4/10** | **4/10** | **18/33** |
+| SigLIP 2 with crops | 5/5 | 4/8 | 3/10 | 3/10 | 15/33 |
+
+SigLIP 2 was chosen because it has the best total and does not need the extra crop encoding. The lead over
+SigLIP with crops is one query, so accuracy alone does not settle it. Combining both was worse than either.
+
+**Limits of this comparison.** The time ranges were set by the AI agent from still frames. The own queries
+were labelled for V1 and V2 only, so a valid match in V3 or V4 counts as wrong. The held-out set had already
+been used once in Stage 1. In Q10 the person in red is walking slowly at the chosen moment.
+
+## Regressions
+
+None on Q01 to Q05. Among the own tuning queries, D05 and D06 were gained, but D01 (man in a fur-hooded
+coat) and D07 (bus behind a red SUV) were lost.
+
+## Cost
+
+Four 60 s videos, 480 frames, on the same CPU:
+
+| | SigLIP | SigLIP 2 | SigLIP 2 with crops |
+|---|---|---|---|
+| Images encoded | 480 | 480 | 1819 |
+| Indexing time | 206 s | 186 s | 641 s |
+| Index size | 729 KB | 729 KB | 2745 KB |
+| Search, peak memory | 779 MB | 1521 MB | not measured |
+| Search, warm median | 173 ms | 125 ms | not measured |
+| Model download | 813 MB | 1.5 GB | 1.5 GB |
+
+The two whole-frame versions do the same image work; the time difference is normal variation on this laptop.
+
+## Still wrong
+
+- **Q13, getting up from the chair:** the right moment (V4 at 9.5 s) is now ranked second.
+- **Q12, reaching for the drinks:** the right moment (V3 at 49.0 s) is ranked third.
+- **Q11, bending over a bag:** right video, wrong moment.
+
+All three are short actions that a single frame shows poorly. Comparing neighbouring frames is the next
+thing to try.
+
+---
+
 # Stage 1 notes
+
+These describe the Stage 1 version, which used SigLIP. Reproduce it with `index --model siglip`.
 
 ## Measurements
 

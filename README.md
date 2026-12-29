@@ -1,7 +1,7 @@
 # Video search with natural language
 
 Finds the single best frame, across a folder of videos, for each text query. It embeds sampled
-frames once with SigLIP, saves them to disk, and compares each query with every saved frame.
+frames once with SigLIP 2, saves them to disk, and compares each query with every saved frame.
 
 ![Best frame per query](contact_sheet.jpg)
 
@@ -13,12 +13,13 @@ Python 3.12 or newer.
     .venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
     pip install -r requirements.txt
 
-The first run downloads the model (about 813 MB) from Hugging Face and caches it. To fetch it ahead of
+The first run downloads the model (about 1.5 GB) from Hugging Face and caches it. To fetch it ahead of
 time for offline use:
 
-    hf download google/siglip-base-patch16-224 --revision 7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed
+    hf download google/siglip2-base-patch16-224 --revision 75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2
 
 It uses an NVIDIA or Apple GPU if PyTorch can see one, and otherwise the CPU. Only the CPU path has been tested.
+Allow about 2 GB of free memory.
 
 ## Use
 
@@ -32,6 +33,9 @@ It uses an NVIDIA or Apple GPU if PyTorch can see one, and otherwise the CPU. On
   ranking: it is not a probability, and scores from different queries are not comparable.
 - `status` is always `FOUND`; this version does not reject queries.
 
-Tests that need no model: `python -m unittest discover tests`
+The Stage 1 model is still available with `index --model siglip`; `search` uses whichever model built the index.
+
+Tests: `python -m unittest discover tests`. One of them needs the model and the V1 and V2 footage in
+`videos/`, and is skipped without the footage.
 
 See [NOTES.md](NOTES.md) for design choices, measurements and known failures. Footage credit: [CREDIT.txt](CREDIT.txt).

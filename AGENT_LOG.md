@@ -15,3 +15,10 @@ An AI coding agent was used to write and test the code, as the assessment allows
   gained one query on the tuning set but none on the new queries, and tripled indexing time.
 - **Decision:** leave crops off by default, keep the before/after ordering, and report that the target was
   not reached.
+
+## Stage 2
+
+- **Instruction:** test quarter-frame crops and SigLIP 2 separately, then together.
+- **Check:** all four versions were scored on the same 33 queries, including the earlier ones. A regression
+  test for the backpack query was run with both models: it fails with SigLIP and passes with SigLIP 2.
+- **Decision:** use SigLIP 2 without crops. Crops added cost, and combining the two scored worse.

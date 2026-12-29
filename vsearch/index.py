@@ -36,12 +36,13 @@ def thumbnail(view):
     return cv2.GaussianBlur(grey, (3, 3), 0)
 
 
-def build(videos_dir, out_dir, fps, batch_size, crops=False):
-    from .encoder import MODEL_ID, REVISION, ImageEncoder
+def build(videos_dir, out_dir, fps, batch_size, crops=False, model="siglip2"):
+    from .encoder import MODELS, ImageEncoder
 
     videos = list_videos(videos_dir)
     started = time.perf_counter()
-    encoder = ImageEncoder()
+    model_id, revision = MODELS[model]
+    encoder = ImageEncoder(model_id, revision)
     load_s = time.perf_counter() - started
 
     started = time.perf_counter()
@@ -87,7 +88,7 @@ def build(videos_dir, out_dir, fps, batch_size, crops=False):
     np.save(out / "embeddings.npy", np.concatenate(vectors).astype(np.float16))
     np.save(out / "views.npy", np.array(views, dtype=np.int32))
     meta = {
-        "model_id": MODEL_ID, "revision": REVISION, "device": encoder.device,
+        "model_id": model_id, "revision": revision, "device": encoder.device,
         "sample_fps": fps, "crops": crops, "frame_count": len(frames), "images_encoded": encoded,
         "failed_videos": failed, "model_load_s": round(load_s, 2), "index_s": round(index_s, 2),
         "frames": frames,

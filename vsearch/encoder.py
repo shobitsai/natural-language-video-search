@@ -1,4 +1,4 @@
-"""SigLIP image and text encoders. Each is loaded separately to keep memory use low."""
+"""SigLIP and SigLIP 2 image and text encoders. Each is loaded separately to keep memory use low."""
 import re
 
 import numpy as np
@@ -11,8 +11,10 @@ from transformers.utils import logging
 logging.set_verbosity_error()
 logging.disable_progress_bar()
 
-MODEL_ID = "google/siglip-base-patch16-224"
-REVISION = "7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"
+MODELS = {  # short name: (Hugging Face model, exact revision)
+    "siglip": ("google/siglip-base-patch16-224", "7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed"),
+    "siglip2": ("google/siglip2-base-patch16-224", "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"),
+}
 
 # Captions describe a scene; they don't start with "Find ..." or "Show me ...".
 COMMAND = re.compile(r"^\s*(please\s+)?(find|show|locate|search for|look for)(\s+me)?\s+", re.I)
@@ -47,7 +49,7 @@ def _normalise(features):
 
 
 class ImageEncoder:
-    def __init__(self, model_id=MODEL_ID, revision=REVISION, device=None):
+    def __init__(self, model_id, revision, device=None):
         self.device = device or pick_device()
         self.model = SiglipVisionModel.from_pretrained(model_id, revision=revision)
         self.model.eval().to(self.device)
@@ -65,7 +67,7 @@ class ImageEncoder:
 
 
 class TextEncoder:
-    def __init__(self, model_id=MODEL_ID, revision=REVISION, device=None):
+    def __init__(self, model_id, revision, device=None):
         self.device = device or pick_device()
         self.tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
         self.model = SiglipTextModel.from_pretrained(model_id, revision=revision)
@@ -74,7 +76,7 @@ class TextEncoder:
 
     @torch.inference_mode()
     def encode(self, texts):
-        # SigLIP was trained with fixed-length padding, so "max_length" is required here.
-        tokens = self.tokenizer(list(texts), padding="max_length", truncation=True,
+        # Both models were trained on lower-case text padded to a fixed length.
+        tokens = self.tokenizer([t.lower() for t in texts], padding="max_length", truncation=True,
                                 max_length=self.length, return_tensors="pt")
         return _normalise(self.model(input_ids=tokens["input_ids"].to(self.device)).pooler_output)
