@@ -7,3 +7,4 @@ __pycache__/
 *.pyc
 .env
 stage1_package/
+stage2_package/
