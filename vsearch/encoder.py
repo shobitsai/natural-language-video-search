@@ -22,8 +22,13 @@ COMMAND = re.compile(r"^\s*(please\s+)?(find|show|locate|search for|look for)(\s
 # parts are searched separately. The lookahead wants a verb: "a man running after a dog" is one part.
 VERB = r"(?=.*\b(is|are|was|were|has|have|had|\w{3,}(?<!s)s|\w+ed)\b)"
 LEADING_TIME = re.compile(r"^\s*(after|before|once|when)\b\s*([^,]*),\s*", re.I)
-TRAILING_TIME = re.compile(r"[\s,]+(after|before|once|until)\s+((?:the|a|an|all|both|every\w*)\b"
-                           + VERB + r".*)$", re.I)
+ACTION = r"\w+ing\b"
+TRAILING_TIME = re.compile(r"[\s,]+(after|before|once|until)\s+((?:(?:the|a|an|all|both|every\w*|"
+                           r"someone|somebody|anyone|anybody|people)\b" + VERB + r"|(?:it|he|she|they)\s+\w|"
+                           + ACTION + ").*)$", re.I)
+# "the bus turning left" -> "the bus". Used to complete "before it stops" and "before stopping".
+SUBJECT = re.compile(r"(.+?)(?:,|\s+(?:" + ACTION + r"|is|are|was|were|in front|with|by|beside|behind|near|at|across)\b|$)",
+                     re.I)
 ORDER = {"after": "after", "once": "after", "before": "before", "until": "before", "when": None}
 
 
@@ -41,7 +46,13 @@ def split_query(text):
     main = text[:match.start()] + text[match.end():] if match else text
     main = COMMAND.sub("", main).strip() or text
     order = ORDER[match[1].lower()] if match else None
-    return main, order, match[2].strip() if order else None
+    if not order:
+        return main, None, None
+    event = match[2].strip()
+    pronoun = re.match(r"(it|he|she|they)\s+", event, re.I)
+    if pronoun or re.match(ACTION, event, re.I):  # say who does it, so the event can be searched on its own
+        event = f"{SUBJECT.match(main)[1]} {event[pronoun.end():] if pronoun else event}"
+    return main, order, event
 
 
 def _normalise(features):
