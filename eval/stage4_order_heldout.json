@@ -1,0 +1,14 @@
+[
+  {"id": "U01", "text": "Find the bus driving away on the right, after it passes the red SUV."},
+  {"id": "U02", "text": "Show the pedestrian on the right of the red SUV, before they walk behind it."},
+  {"id": "U03", "text": "Once the bus has gone, show someone on a bicycle."},
+  {"id": "U04", "text": "Find the person in striped leggings before they sit down."},
+  {"id": "U05", "text": "Show the backpack on the empty black bench after the man in tan trousers gets up."},
+  {"id": "U06", "text": "Find a person walking past the glass doors after a queue forms at the counter."},
+  {"id": "U07", "text": "Show the man in grey next to the customer, before the customer bends down over a bag."},
+  {"id": "U08", "text": "After the man in the grey shirt walks away, show the customer with the backpack paying at the table."},
+  {"id": "U09", "text": "Show the gym before the man in the dark suit comes in from the right."},
+  {"id": "U10", "text": "Show someone in light blue getting a drink, after walking over from the chairs."},
+  {"id": "U11", "text": "Find two men in dark suits talking near the bleachers, before one of them walks to the drinks table."},
+  {"id": "U12", "text": "Show the man in the dark suit standing next to the person in light blue, after crossing the floor."}
+]
