@@ -74,6 +74,23 @@ backpack about 0.00.
 scores before choosing the method. The impossible queries mostly name clearly absent objects, so subtler ones
 may do worse.
 
+## Tried and not kept: fixing the wrong moments
+
+Q11, Q12, Q13 and Q19 are short actions, and the right frame is already among the 20 best in the right video.
+Two ways of choosing again among that video's 24 best frames were tested on the 23 possible calibration queries:
+
+| Second look | Calibration | Held-out |
+|---|---|---|
+| None (current) | 14/23 | 14/21 |
+| Zoom in on the named objects and compare again | 12 to 14/23 | not run |
+| For action queries, prefer frames with more movement | 15/23 | 14/21 |
+
+- **Zooming in** never fixed Q11 or Q13, and fixed Q12 at only one setting that broke others. So small size is
+  not the main problem: the model does not recognise these actions in a still image. This test ignored
+  before/after wording, which may explain one of its losses (D03). It would also add about 9 s per query.
+- **Movement** fixed Q13 and lost nothing, at almost no cost, but gained nothing on held-out queries. One query is
+  not enough evidence to add it.
+
 ## Cost
 
 | | Stage 2 | Stage 3 |
