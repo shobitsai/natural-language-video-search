@@ -1,5 +1,6 @@
 """Build, save, load and search the frame index."""
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -8,6 +9,9 @@ import cv2
 import numpy as np
 
 from .video import list_videos, read_frame, sample_frames
+
+
+CHECKED = "checked"  # folder inside the index with the detector's results for frames already checked
 
 
 def log(message):
@@ -85,13 +89,16 @@ def build(videos_dir, out_dir, fps, batch_size, crops=False, model="siglip2"):
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    for old in (out / CHECKED).glob("*.npy"):  # these may belong to different footage
+        old.unlink()
     np.save(out / "embeddings.npy", np.concatenate(vectors).astype(np.float16))
     np.save(out / "views.npy", np.array(views, dtype=np.int32))
     meta = {
         "model_id": model_id, "revision": revision, "device": encoder.device,
         "sample_fps": fps, "crops": crops, "frame_count": len(frames), "images_encoded": encoded,
         "failed_videos": failed,
-        "video_files": {video_id: str(Path(path).resolve()) for video_id, path in videos.items()}, "model_load_s": round(load_s, 2), "index_s": round(index_s, 2),
+        "video_files": {video_id: str(Path(path).resolve()) for video_id, path in videos.items()},
+        "model_load_s": round(load_s, 2), "index_s": round(index_s, 2),
         "frames": frames,
     }
     (out / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
@@ -147,7 +154,7 @@ def load_queries(path):
     return queries
 
 
-def search(index_dir, queries_path, out_path, reject=True):
+def search(index_dir, queries_path, out_path, reject=True, reuse=True):
     from .encoder import TextEncoder
 
     vectors, meta = load(index_dir)
@@ -169,23 +176,51 @@ def search(index_dir, queries_path, out_path, reject=True):
             f"max {max(latencies):.0f} ms")
     if queries and reject:
         del encoder  # free its memory before the detector is loaded
-        answers = reject_missing(queries, answers, meta)
+        answers = reject_missing(queries, answers, meta, Path(index_dir) / CHECKED if reuse else None)
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(answers, indent=2), encoding="utf-8")
 
 
-def reject_missing(queries, answers, meta):
+def frame_features(detector, meta, moment, folder):
+    """Return (the detector's features for one frame, whether they were already on disk).
+
+    Encoding a frame takes several seconds and doesn't depend on the query, so the result is kept.
+    """
+    video_id, time_s = moment
+    path = folder / f"{video_id}_{time_s:.3f}_{detector.version}.npy" if folder else None
+    if path and path.is_file():
+        try:
+            return detector.unpack(np.load(path)), True
+        except (OSError, ValueError, EOFError):
+            log(f"warning: {path.name} is damaged and will be made again")
+    packed = detector.pack(detector.encode_frame(read_frame(meta["video_files"][video_id], time_s)))
+    if path:
+        try:
+            folder.mkdir(exist_ok=True)
+            temporary = path.with_suffix(f".{os.getpid()}.tmp")
+            with open(temporary, "wb") as file:
+                np.save(file, packed)
+            os.replace(temporary, path)  # a stopped run can't leave half a file behind
+        except OSError as error:
+            log(f"warning: could not save the checked frame: {error}")
+    return detector.unpack(packed), False
+
+
+def reject_missing(queries, answers, meta, folder=None, detector=None, latencies=None):
     """Replace an answer with NOT_FOUND when the detector can't see something the query names."""
     from .detector import Detector
 
-    detector, encoded, latencies, checked = Detector(), {}, [], []
+    detector = detector or Detector()
+    latencies = [] if latencies is None else latencies
+    encoded, checked, reused = {}, [], 0
     for query, answer in zip(queries, answers):
         started = time.perf_counter()
         moment = answer["video_id"], answer["time_s"]
         try:
             if moment not in encoded:
-                encoded[moment] = detector.encode_frame(read_frame(meta["video_files"][moment[0]], moment[1]))
+                encoded[moment], from_disk = frame_features(detector, meta, moment, folder)
+                reused += from_disk
         except (KeyError, ValueError):
             log(f"warning: could not read the video for {query['id']}; its answer was not checked")
             checked.append(answer)
@@ -197,5 +232,6 @@ def reject_missing(queries, answers, meta):
         checked.append(answer)
         latencies.append(time.perf_counter() - started)
     if latencies:
-        log(f"object check: median {np.median(latencies):.1f} s, max {max(latencies):.1f} s per query")
+        log(f"object check: median {np.median(latencies):.1f} s, max {max(latencies):.1f} s per query; "
+            f"{reused} of {len(encoded)} frames reused from earlier searches")
     return checked

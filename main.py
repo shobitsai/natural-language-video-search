@@ -34,6 +34,8 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--no-reject", action="store_true",
                    help="always return the best frame, as in Stages 1 and 2")
+    p.add_argument("--no-reuse", action="store_true",
+                   help="check every frame again, as in Stage 3, instead of reusing saved results")
 
     p = commands.add_parser("sheet", help="draw the best frame for each query")
     p.add_argument("--videos", required=True)
@@ -47,7 +49,7 @@ def main():
         build(args.videos, args.out, args.fps, max(1, args.batch_size), args.crops, args.model)
     elif args.command == "search":
         from vsearch.index import search
-        search(args.index, args.queries, args.out, not args.no_reject)
+        search(args.index, args.queries, args.out, not args.no_reject, not args.no_reuse)
     else:
         from vsearch.sheet import draw
         draw(args.videos, args.queries, args.answers, args.out)

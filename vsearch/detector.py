@@ -55,6 +55,8 @@ def object_phrases(text):
 
 
 class Detector:
+    version = REVISION[:8]
+
     def __init__(self, device=None):
         self.device = device or pick_device()
         self.tokenizer = AutoTokenizer.from_pretrained(MODEL_ID, revision=REVISION)
@@ -94,6 +96,15 @@ class Detector:
         head = self.model.class_head
         features = torch.nn.functional.normalize(head.dense0(hidden), dim=-1)
         return features, head.logit_shift(hidden), head.elu(head.logit_scale(hidden)) + 1
+
+    @staticmethod
+    def pack(encoded):
+        """Turn the result of encode_frame into one small array (about 2 MB) that can be saved."""
+        return torch.cat(encoded, dim=1).cpu().numpy().astype(np.float16)
+
+    def unpack(self, packed):
+        table = torch.from_numpy(packed.astype(np.float32)).to(self.device)
+        return table[:, :-2], table[:, -2:-1], table[:, -1:]
 
     def inspect(self, encoded, phrase):
         """Return the phrase's best score (0-1) and how far it trails the best other colour (logits)."""
