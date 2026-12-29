@@ -1,3 +1,99 @@
+# Stage 3 notes: when to return nothing
+
+**Result:** right answers rose from 12/20 to 15/20 on the supplied queries, and from 14/39 to 28/39 on
+held-out ones. The cost is about 6 s more per query on this CPU, and a second model (620 MB).
+
+Answers: [before](results/stage3_before.json), [after](results/stage3_after.json).
+Frames: [before](results/stage3_before.jpg), [after](contact_sheet.jpg).
+
+## The rule
+
+After the search picks its best frame, the query is split into the objects it names ("a red bicycle",
+"the pink bench"). OWLv2, an open-vocabulary object detector, looks for each one in that frame. The answer
+becomes `NOT_FOUND` if, for any object:
+
+1. its best detection score is below **0.106**, or
+2. the query gives a colour, and another colour fits the same spot better by more than **0.55** (logits).
+
+Words that name no object, such as "the foreground" or "a pink", are ignored.
+
+## How it was chosen
+
+Queries were written and labelled before any rejection method was tested:
+
+- [calibration](eval/stage3_calibration.json), 39 queries: Q01 to Q13, D01 to D10 and 16 impossible ones
+- [held-out](eval/stage3_heldout.json), 39 queries: Q14 to Q20, H01 to H10, 8 new possible and 14 new
+  impossible ones
+
+Each limit is the midpoint between the nearest right answer and the nearest impossible query in the
+calibration set. The rule was committed before the held-out queries were scored, and not changed afterwards.
+
+Signals compared on calibration, for telling the 23 possible queries from the 16 impossible ones (AUC: 0.5 is
+guessing, 1.0 is perfect):
+
+| Signal | AUC |
+|---|---|
+| Search score | 0.50 |
+| Search score compared with the query's other frames | 0.56 |
+| Wording: does removing an object from the query lower its score? | 0.67 |
+| Detector: weakest phrase, including non-objects | 0.67 |
+
+Ignoring non-objects raised the detector to 0.89, measured on the 14 queries whose frame was right. Asking
+whether one of 80 common objects fits better gave 0.88, so it was left out.
+
+## Results
+
+| | Calibration | Held-out | Supplied, Q01 to Q20 |
+|---|---|---|---|
+| Impossible queries rejected | 10/16 | 16/18 | 4/4 |
+| Right answers kept | 14/14 | 12/14 | 11/12 |
+| Total right, before | 14/39 | 14/39 | 12/20 |
+| Total right, after | 24/39 | 28/39 | 15/20 |
+
+The columns overlap: the supplied queries are also in the other two sets. The rest of each total is queries
+whose frame was already at the wrong moment.
+
+**Why not a simple score cut-off?** The best one on calibration (0.164) rejects every held-out query, so it
+finds nothing. On Q01 to Q20 no cut-off beats 12/20: the missing yellow helmet scores 0.150, and the real
+backpack about 0.00.
+
+## Mistakes that remain
+
+- **Genuine matches lost:** Q17, because "a light top" is too vague for the detector, and P01 ("striped track
+  trousers"). Q11 is now rejected too, but its frame was already wrong.
+- **False matches kept in held-out:** a shopping cart (R08) and an ambulance (R11).
+- **False matches kept in calibration:** a skateboard, a stroller, a lab coat, a purple backpack, a fire truck
+  and a basketball.
+- **The limit is close to the detector's noise.** While writing a test, "a horse" scored 0.115 in a frame with
+  only a bus and cars, so it would pass. The limit was left alone.
+- **Only objects and colours are checked,** not actions or positions. "A dog under the bench" passes if a dog
+  and a bench are both visible anywhere. R13 was rejected for "a game", which is right partly by luck.
+- Only the best frame is checked. If the search picks the wrong moment, a genuine match can be rejected.
+
+**Limits of this test.** The AI agent wrote the queries and labels. It had read Q14 to Q20 and seen their old
+scores before choosing the method. The impossible queries mostly name clearly absent objects, so subtler ones
+may do worse.
+
+## Cost
+
+| | Stage 2 | Stage 3 |
+|---|---|---|
+| Indexing, four videos | 186 s | 225 s (same work, other programs running) |
+| Search, warm median | 0.2 s | 0.2 s + 6.1 s object check |
+| Search, peak memory | 1521 MB | 1505 MB |
+| Downloads | 1.5 GB | 2.1 GB |
+
+- OWLv2 pads widescreen frames to a square. Leaving the padding out cut its time from 12.4 s to 5.7 s per
+  frame, with nearly the same scores.
+- Frames are read by jumping near the timestamp and checking it: about 0.5 s each, and 28 of 28 were identical
+  to a full read.
+- The text encoder is unloaded before the detector loads, so peak memory did not rise.
+- Queries that share a best frame reuse its features.
+
+The Stage 2 behaviour is available with `search --no-reject`.
+
+---
+
 # Stage 2 notes: small objects and interactions
 
 **Result:** switching from SigLIP to SigLIP 2 raised the supplied queries from 8/13 to 10/13, with no

@@ -22,3 +22,12 @@ An AI coding agent was used to write and test the code, as the assessment allows
 - **Check:** all four versions were scored on the same 33 queries, including the earlier ones. A regression
   test for the backpack query was run with both models: it fails with SigLIP and passes with SigLIP 2.
 - **Decision:** use SigLIP 2 without crops. Crops added cost, and combining the two scored worse.
+
+## Stage 3
+
+- **Instruction:** add an object detector to reject queries with no match, and compare it with a check that
+  needs no download.
+- **Check:** both were measured on calibration queries. The rule was committed, then run once on 39 held-out
+  queries. A plain score cut-off was scored the same way.
+- **Decision:** use the detector. The cut-off rejected every held-out query. Q17 was lost, but the rule was not
+  adjusted for it, because that would be tuning on the test set.
