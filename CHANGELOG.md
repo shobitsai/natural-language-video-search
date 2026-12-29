@@ -1,5 +1,13 @@
 # Changelog
 
+## Stage 4
+- The object check saves its result for each frame inside the index (`index/checked`, about 2 MB per frame), so
+  later searches that land on the same frame skip the slow step. `search --no-reuse` keeps the Stage 3 behaviour.
+  Rebuilding the index deletes the saved results.
+- Before/after wording is also recognised with pronouns and "-ing" words: "before it stops", "after sitting down",
+  "after someone in red has arrived".
+- Added a timing tool, two sets of time-order queries and tests.
+
 ## Stage 3
 - `search` returns `NOT_FOUND` when an object named in the query is not visible, using OWLv2.
 - `search --no-reject` keeps the Stage 2 behaviour.

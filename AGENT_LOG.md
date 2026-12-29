@@ -31,3 +31,15 @@ An AI coding agent was used to write and test the code, as the assessment allows
   queries. A plain score cut-off was scored the same way.
 - **Decision:** use the detector. The cut-off rejected every held-out query. Q17 was lost, but the rule was not
   adjusted for it, because that would be tuning on the test set.
+
+## Stage 4
+
+- **Instruction:** save checked frames for reuse, and test a better way of picking the moment, with no new
+  downloads.
+- **Check:** methods were tuned on calibration queries and 12 time-order queries, then the choice was run once on
+  12 new ones that were labelled and committed first.
+- **Decision (changed):** the agent's suggestion was three changes together. It rose from 0/12 to 5/12 on the
+  tuning queries but fell from 4/12 to 3/12 on the new ones. Two changes were dropped and only the wording fix
+  was kept.
+- **Decision (rejected):** running the detector with 8-bit numbers. It was about a third faster, but 8 of 28 object
+  checks changed and it no longer saw the white bus.

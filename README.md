@@ -38,12 +38,17 @@ Allow about 2 GB of free memory.
   while searching.
 - `search` needs the videos to still be where they were indexed. If one is missing, it prints a warning and
   returns the best frame unchecked.
-- The check takes about 6 s per query on a laptop CPU. `search --no-reject` skips it and always returns the best
-  frame.
+- The check takes about 6 s per new frame on a laptop CPU. The result is saved in `index/checked` (about 2 MB
+  per frame) and reused by later searches. Rebuilding the index clears it, and `search --no-reuse` ignores it.
+- `search --no-reject` skips the check and always returns the best frame.
 
 The Stage 1 model is still available with `index --model siglip`; `search` uses whichever model built the index.
 
 Tests: `python -m unittest discover tests`. Two of them need the models and the V1 and V2 footage in
 `videos/`, and are skipped without the footage.
 
-See [NOTES.md](NOTES.md) for design choices, measurements and known failures. Footage credit: [CREDIT.txt](CREDIT.txt).
+Timing: `python tools/benchmark.py --index index --queries queries.json --out timing.json`. It deletes the saved
+checks first.
+
+See [REPORT.md](REPORT.md) for the Stage 4 results, and [NOTES.md](NOTES.md) for the earlier design choices,
+measurements and known failures. Footage credit: [CREDIT.txt](CREDIT.txt).
