@@ -21,9 +21,14 @@ def draw(videos_dir, queries_path, answers_path, out_path):
     font = ImageFont.load_default(size=17)
     for i, answer in enumerate(answers):
         x, y = (i % COLUMNS) * WIDTH, (i // COLUMNS) * (HEIGHT + CAPTION)
-        frame = read_frame(videos[answer["video_id"]], answer["time_s"])
-        sheet.paste(Image.fromarray(frame).resize((WIDTH, HEIGHT)), (x, y))
-        title = f"{answer['id']}  {answer['video_id']} @ {answer['time_s']:.2f}s  score {answer['score']:.3f}"
+        if answer["status"] == "FOUND":
+            frame = read_frame(videos[answer["video_id"]], answer["time_s"])
+            sheet.paste(Image.fromarray(frame).resize((WIDTH, HEIGHT)), (x, y))
+            title = f"{answer['id']}  {answer['video_id']} @ {answer['time_s']:.2f}s  score {answer['score']:.3f}"
+        else:
+            pen.rectangle((x, y, x + WIDTH - 1, y + HEIGHT - 1), fill="lightgrey")
+            pen.text((x + WIDTH // 2, y + HEIGHT // 2), "NOT_FOUND", fill="black", font=font, anchor="mm")
+            title = f"{answer['id']}  NOT_FOUND"
         body = textwrap.wrap(texts.get(answer["id"], ""), 72)[:2]
         pen.text((x + 10, y + HEIGHT + 6), "\n".join([title, *body]), fill="black", font=font)
     sheet.save(out_path, quality=88)

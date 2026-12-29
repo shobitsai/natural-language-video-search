@@ -55,6 +55,21 @@ def sample_frames(path, fps, start=0.0):
 
 def read_frame(path, time_s):
     """Return the RGB frame at `time_s`, as reported by `sample_frames`."""
+    # Jump close to the frame, but accept it only if its timestamp matches exactly.
+    capture = cv2.VideoCapture(str(path))
+    try:
+        capture.set(cv2.CAP_PROP_POS_MSEC, max(0.0, time_s - 0.5) * 1000)
+        while capture.grab():
+            now = capture.get(cv2.CAP_PROP_POS_MSEC) / 1000
+            if abs(now - time_s) <= 0.002:
+                ok, frame = capture.retrieve()
+                if ok:
+                    return cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            if now > time_s:
+                break
+    finally:
+        capture.release()
+    # Otherwise read from the beginning, which is slower but works for any file.
     for _, frame in sample_frames(path, fps=1, start=time_s - 0.002):  # times are rounded to 1 ms
         return frame
     raise ValueError(f"no frame at {time_s}s in {path}")

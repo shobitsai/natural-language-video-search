@@ -7,7 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .video import list_videos, sample_frames
+from .video import list_videos, read_frame, sample_frames
 
 
 def log(message):
@@ -90,7 +90,8 @@ def build(videos_dir, out_dir, fps, batch_size, crops=False, model="siglip2"):
     meta = {
         "model_id": model_id, "revision": revision, "device": encoder.device,
         "sample_fps": fps, "crops": crops, "frame_count": len(frames), "images_encoded": encoded,
-        "failed_videos": failed, "model_load_s": round(load_s, 2), "index_s": round(index_s, 2),
+        "failed_videos": failed,
+        "video_files": {video_id: str(Path(path).resolve()) for video_id, path in videos.items()}, "model_load_s": round(load_s, 2), "index_s": round(index_s, 2),
         "frames": frames,
     }
     (out / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
@@ -146,7 +147,7 @@ def load_queries(path):
     return queries
 
 
-def search(index_dir, queries_path, out_path):
+def search(index_dir, queries_path, out_path, reject=True):
     from .encoder import TextEncoder
 
     vectors, meta = load(index_dir)
@@ -163,9 +164,38 @@ def search(index_dir, queries_path, out_path):
         video_id, time_s = meta["frames"][best]
         answers.append({"id": query["id"], "status": "FOUND", "video_id": video_id,
                         "time_s": time_s, "score": round(float(scores[best]), 4)})
-    out = Path(out_path)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(answers, indent=2), encoding="utf-8")
     if latencies:
         log(f"{len(queries)} queries; warm latency median {np.median(latencies):.0f} ms, "
             f"max {max(latencies):.0f} ms")
+    if queries and reject:
+        del encoder  # free its memory before the detector is loaded
+        answers = reject_missing(queries, answers, meta)
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(answers, indent=2), encoding="utf-8")
+
+
+def reject_missing(queries, answers, meta):
+    """Replace an answer with NOT_FOUND when the detector can't see something the query names."""
+    from .detector import Detector
+
+    detector, encoded, latencies, checked = Detector(), {}, [], []
+    for query, answer in zip(queries, answers):
+        started = time.perf_counter()
+        moment = answer["video_id"], answer["time_s"]
+        try:
+            if moment not in encoded:
+                encoded[moment] = detector.encode_frame(read_frame(meta["video_files"][moment[0]], moment[1]))
+        except (KeyError, ValueError):
+            log(f"warning: could not read the video for {query['id']}; its answer was not checked")
+            checked.append(answer)
+            continue
+        missing = detector.find_missing(encoded[moment], query["text"])
+        if missing:
+            log(f"{query['id']}: NOT_FOUND, no good match for \"{missing}\"")
+            answer = {"id": query["id"], "status": "NOT_FOUND"}
+        checked.append(answer)
+        latencies.append(time.perf_counter() - started)
+    if latencies:
+        log(f"object check: median {np.median(latencies):.1f} s, max {max(latencies):.1f} s per query")
+    return checked
