@@ -1,0 +1,9 @@
+# Footage and generated indexes stay local
+videos/
+*.mp4
+index*/
+.venv/
+__pycache__/
+*.pyc
+.env
+stage1_package/

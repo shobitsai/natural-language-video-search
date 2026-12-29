@@ -1,0 +1,42 @@
+[
+  {
+    "id": "H01",
+    "text": "Show a cyclist arriving from the left side of the lot."
+  },
+  {
+    "id": "H02",
+    "text": "Find a man reading a newspaper in a waiting room."
+  },
+  {
+    "id": "H03",
+    "text": "Find a person in striped leggings walking through the room."
+  },
+  {
+    "id": "H04",
+    "text": "Show a man in tan trousers standing up."
+  },
+  {
+    "id": "H05",
+    "text": "Find people standing at a service counter."
+  },
+  {
+    "id": "H06",
+    "text": "Show the bus leaving the scene on the right."
+  },
+  {
+    "id": "H07",
+    "text": "Find someone sitting on the pink bench beside the man in the red hat."
+  },
+  {
+    "id": "H08",
+    "text": "Show a person walking across the empty road away from the red SUV."
+  },
+  {
+    "id": "H09",
+    "text": "Find a man walking next to a suitcase."
+  },
+  {
+    "id": "H10",
+    "text": "After the cyclist has gone, show someone walking past parked cars."
+  }
+]
