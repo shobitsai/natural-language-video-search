@@ -1,0 +1,14 @@
+[
+  {"id": "T01", "text": "Show the bus entering the parking lot, before it reaches the red SUV."},
+  {"id": "T02", "text": "After the cyclist rides away, find a pedestrian beside the red SUV."},
+  {"id": "T03", "text": "Show the cyclist in front of the grass, before passing behind the red SUV."},
+  {"id": "T04", "text": "Show the man in the fur-hooded coat by the glass doors, after he walks past the benches."},
+  {"id": "T05", "text": "After standing up, show the man in tan trousers near the ticket machine."},
+  {"id": "T06", "text": "Show the seller sitting behind the snack table, before getting up."},
+  {"id": "T07", "text": "Show the customer bending over the bag before putting it on."},
+  {"id": "T08", "text": "After the seller stands up, show the man in grey pointing across the snack table."},
+  {"id": "T09", "text": "Show the man in the grey shirt walking away from the snack table, after the customer picks up the bag."},
+  {"id": "T10", "text": "Show someone in light blue walking toward the drinks table, before reaching it."},
+  {"id": "T11", "text": "After the dark-clothed man crosses the gym floor, show two people standing at the drinks table."},
+  {"id": "T12", "text": "Show the person in the red top beside the chairs, before anyone walks to the drinks table."}
+]
